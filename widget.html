@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  body {
+    background: transparent;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    padding: 6px;
+  }
+  .widget {
+    width: 100%;
+    height: 100%;
+    max-height: 195px;
+    background: #0b0b0d;
+    border-radius: 26px;
+    padding: 16px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: stretch;
+    color: #ffffff;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  /* Левая колонка */
+  .left-col {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 54%;
+    padding-right: 8px;
+  }
+  .status-line {
+    font-size: 12px;
+    font-weight: 800;
+    color: #ff2d55;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+  .status-line span {
+    color: #8e8e93;
+    font-weight: 600;
+    text-transform: none;
+    margin-right: 4px;
+  }
+  .current-subject {
+    font-size: 24px;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.15;
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .bottom-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 8px;
+  }
+  /* Кольцо таймера */
+  .ring-wrap {
+    position: relative;
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .ring-wrap svg {
+    transform: rotate(-90deg);
+    width: 52px;
+    height: 52px;
+  }
+  .ring-bg {
+    fill: none;
+    stroke: rgba(255, 45, 85, 0.22);
+    stroke-width: 5;
+  }
+  .ring-fg {
+    fill: none;
+    stroke: #ff2d55;
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-dasharray: 138.2;
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 0.5s ease;
+  }
+  .ring-num {
+    position: absolute;
+    font-size: 15px;
+    font-weight: 800;
+    color: #ffffff;
+  }
+  .next-box {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .next-label {
+    font-size: 11px;
+    color: #8e8e93;
+    margin-bottom: 2px;
+  }
+  .next-subject {
+    font-size: 14px;
+    font-weight: 700;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* Правая колонка со списком */
+  .right-col {
+    width: 46%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    border-left: 1px solid rgba(255, 255, 255, 0.08);
+    padding-left: 12px;
+    gap: 2px;
+  }
+  .list-item {
+    font-size: 11.5px;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: #aeaeb2;
+  }
+  .list-item.past {
+    color: #48484a;
+  }
+  .list-item.active {
+    color: #ff2d55;
+    font-weight: 800;
+  }
+  .list-item b {
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+<div class="widget">
+  <div class="left-col">
+    <div>
+      <div class="status-line" id="status-line">УРОК 1</div>
+      <div class="current-subject" id="current-subject">Загрузка...</div>
+    </div>
+    <div class="bottom-row">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 52 52">
+          <circle class="ring-bg" cx="26" cy="26" r="22"></circle>
+          <circle class="ring-fg" id="ring-fg" cx="26" cy="26" r="22"></circle>
+        </svg>
+        <div class="ring-num" id="ring-num">--</div>
+      </div>
+      <div class="next-box">
+        <div class="next-label" id="next-label">Далее:</div>
+        <div class="next-subject" id="next-subject">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="right-col" id="right-list"></div>
+</div>
+
+<script>
+  const SCHEDULE = {
+    1: { // Понедельник
+      name: "Пн",
+      lessons: [
+        { num: 1, start: "08:30", end: "09:15", name: "Разг. о важном", cab: "4" },
+        { num: 2, start: "09:25", end: "10:10", name: "Геометрия", cab: "20" },
+        { num: 3, start: "10:20", end: "11:05", name: "Англ. яз", cab: "27" },
+        { num: 4, start: "12:00", end: "12:45", name: "Музыка", cab: "" },
+        { num: 5, start: "13:00", end: "13:45", name: "Рус. яз", cab: "28" },
+        { num: 6, start: "13:55", end: "14:40", name: "История", cab: "33" },
+        { num: 7, start: "14:50", end: "15:35", name: "География", cab: "5" }
+      ]
+    },
+    2: { // Вторник
+      name: "Вт",
+      lessons: [
+        { num: 1, start: "08:30", end: "09:15", name: "ИЗО", cab: "" },
+        { num: 2, start: "09:25", end: "10:10", name: "Лит-ра", cab: "28" },
+        { num: 3, start: "10:20", end: "11:05", name: "Англ. яз", cab: "27" },
+        { num: 4, start: "12:00", end: "12:45", name: "Физика", cab: "20" },
+        { num: 5, start: "13:00", end: "13:45", name: "Биология", cab: "2" },
+        { num: 6, start: "13:55", end: "14:40", name: "Вер. и стат.", cab: "6" }
+      ]
+    },
+    3: { // Среда
+      name: "Ср",
+      lessons: [
+        { num: 1, start: "08:30", end: "09:15", name: "Алгебра", cab: "5" },
+        { num: 2, start: "09:25", end: "10:10", name: "Лит-ра", cab: "28" },
+        { num: 3, start: "10:20", end: "11:05", name: "Рус. яз", cab: "28" },
+        { num: 4, start: "12:00", end: "12:45", name: "География", cab: "9" },
+        { num: 5, start: "13:00", end: "13:45", name: "Физ-ра", cab: "9" },
+        { num: 6, start: "13:55", end: "14:40", name: "Физ-ра", cab: "31" },
+        { num: 7, start: "14:50", end: "15:35", name: "История", cab: "5" }
+      ]
+    },
+    4: { // Четверг
+      name: "Чт",
+      lessons: [
+        { num: 1, start: "08:30", end: "09:15", name: "Физика", cab: "" },
+        { num: 2, start: "09:25", end: "10:10", name: "Физика", cab: "5" },
+        { num: 3, start: "10:20", end: "11:05", name: "Алгебра", cab: "5" },
+        { num: 4, start: "12:00", end: "12:45", name: "Геометрия", cab: "5" },
+        { num: 5, start: "13:00", end: "13:45", name: "Информ.", cab: "20" },
+        { num: 6, start: "13:55", end: "14:40", name: "Рус. яз", cab: "28" },
+        { num: 7, start: "14:50", end: "15:35", name: "История", cab: "" },
+        { num: 8, start: "15:45", end: "16:30", name: "Олимп. физ.", cab: "5" }
+      ]
+    },
+    5: { // Пятница
+      name: "Пт",
+      lessons: [
+        { num: 2, start: "09:25", end: "10:10", name: "Алгебра", cab: "28" },
+        { num: 3, start: "10:20", end: "11:05", name: "Алгебра", cab: "5" },
+        { num: 4, start: "12:00", end: "12:45", name: "Технол.", cab: "31" },
+        { num: 5, start: "13:00", end: "13:45", name: "Технол.", cab: "" },
+        { num: 6, start: "13:55", end: "14:40", name: "Культ. код", cab: "" },
+        { num: 7, start: "14:50", end: "15:35", name: "Физ-ра", cab: "" }
+      ]
+    },
+    6: { // Суббота
+      name: "Сб",
+      lessons: [
+        { num: 2, start: "09:20", end: "10:00", name: "Алгебра", cab: "28" },
+        { num: 3, start: "10:10", end: "10:50", name: "Англ. яз", cab: "4" },
+        { num: 4, start: "11:00", end: "11:40", name: "Геометрия", cab: "5" },
+        { num: 5, start: "11:50", end: "12:30", name: "Рус. яз", cab: "" },
+        { num: 6, start: "12:40", end: "13:20", name: "Физика", cab: "5" }
+      ]
+    }
+  };
+
+  const CIRC = 138.2;
+
+  function toMin(t) {
+    const [h, m] = t.split(":").map(Number);
+    return h * 60 + m;
+  }
+
+  function setRing(left, total) {
+    const ratio = Math.max(0, Math.min(1, left / total));
+    document.getElementById("ring-fg").style.strokeDashoffset = CIRC * (1 - ratio);
+    document.getElementById("ring-num").textContent = left > 99 ? "99+" : left;
+  }
+
+  function render() {
+    const now = new Date();
+    const day = now.getDay();
+    const curMin = now.getHours() * 60 + now.getMinutes();
+
+    const statusLine = document.getElementById("status-line");
+    const currentSubject = document.getElementById("current-subject");
+    const nextLabel = document.getElementById("next-label");
+    const nextSubject = document.getElementById("next-subject");
+    const rightList = document.getElementById("right-list");
+
+    let showDay = day;
+    let isTomorrow = false;
+
+    if (day === 0) {
+      showDay = 1;
+      isTomorrow = true;
+    } else {
+      const lastEnd = toMin(SCHEDULE[day].lessons.slice(-1)[0].end);
+      if (curMin >= lastEnd) {
+        showDay = day === 6 ? 1 : day + 1;
+        isTomorrow = true;
+      }
+    }
+
+    const plan = SCHEDULE[showDay];
+    let activeNum = -1;
+    let passedNums = [];
+
+    if (isTomorrow) {
+      statusLine.innerHTML = `<span>завтра (${plan.name})</span> УРОКИ ВСЁ`;
+      currentSubject.textContent = "Отдых";
+      nextLabel.textContent = `Завтра в ${plan.lessons[0].start}:`;
+      nextSubject.textContent = `${plan.lessons[0].name}${plan.lessons[0].cab ? " (" + plan.lessons[0].cab + ")" : ""}`;
+      setRing(0, 1);
+      document.getElementById("ring-num").textContent = "💤";
+    } else {
+      const lessons = plan.lessons;
+      const firstStart = toMin(lessons[0].start);
+
+      if (curMin < firstStart) {
+        const diff = firstStart - curMin;
+        statusLine.innerHTML = `<span>${plan.name}</span> ДО УРОКОВ`;
+        currentSubject.textContent = "Скоро старт";
+        nextLabel.textContent = `1-й в ${lessons[0].start}:`;
+        nextSubject.textContent = `${lessons[0].name}${lessons[0].cab ? " (" + lessons[0].cab + ")" : ""}`;
+        setRing(diff, 60);
+      } else {
+        for (let i = 0; i < lessons.length; i++) {
+          const l = lessons[i];
+          const s = toMin(l.start);
+          const e = toMin(l.end);
+
+          if (curMin >= s && curMin < e) {
+            activeNum = l.num;
+            statusLine.innerHTML = `${l.cab ? "<span>каб. " + l.cab + "</span> " : ""}УРОК ${l.num}`;
+            currentSubject.textContent = l.name;
+setRing(e - curMin, e - s);
+const nxt = lessons[i + 1];
+nextLabel.textContent = "Далее:";
+nextSubject.textContent = nxt ? ${nxt.name}${nxt.cab ? " (" + nxt.cab + ")" : ""} : "Домой!";
+break;
+}
+passedNums.push(l.num);
+if (i < lessons.length - 1) {
+const nxt = lessons[i + 1];
+const nxtS = toMin(nxt.start);
+if (curMin >= e && curMin < nxtS) {
+const isLunch = (nxtS - e) >= 40;
+statusLine.innerHTML = <span>${plan.name}</span> ${isLunch ? "ОБЕД" : "ПЕРЕМЕНА"};
+currentSubject.textContent = isLunch ? "Большая перемена" : "Перемена";
+setRing(nxtS - curMin, nxtS - e);
+nextLabel.textContent = В ${nxt.start}:;
+nextSubject.textContent = ${nxt.name}${nxt.cab ? " (" + nxt.cab + ")" : ""};
+break;
+}
+}
+}
+}
+}
+rightList.innerHTML = plan.lessons.map(l => {
+let cls = "list-item";
+if (l.num === activeNum) cls += " active";
+else if (!isTomorrow && passedNums.includes(l.num)) cls += " past";
+const cabTxt = l.cab ?  (${l.cab}) : "";
+return <div class="${cls}"><b>${l.num}.</b> ${l.name}${cabTxt}</div>;
+}).join("");
+}
+render();
+setInterval(render, 15000);
+</script>
+</body>
+</html>
