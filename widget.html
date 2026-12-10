@@ -226,7 +226,11 @@
 }
 document.getElementById("right-list").innerHTML = plan.lessons.map(l => {
 let c = "list-item" + (l.num === act ? " active" : (!isTom && past.includes(l.num) ? " past" : ""));
+
 return <div class="${c}">${l.num}. ${l.name}${l.cab ? " (" + l.cab + ")" : ""}</div>;
 }).join("");
 }
 render(); setInterval(render, 15000);
+</script>
+</body>
+</html>
